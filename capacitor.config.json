@@ -1,0 +1,6 @@
+{
+  "appId": "com.superpay.collector",
+  "appName": "Super Pay Collector",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
