@@ -1,5 +1,5 @@
 {
-  "appId": "com.superpay.collector",
+  "appId": "com.superpay.collector.next",
   "appName": "Super Pay Collector",
   "webDir": "www",
   "bundledWebRuntime": false
