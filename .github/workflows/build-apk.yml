@@ -24,6 +24,19 @@ jobs:
         run: npm install
       - name: Create Android project
         run: npx cap add android
+      - name: Configure Super Pay email deep links
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/src/main/AndroidManifest.xml')
+          s=p.read_text()
+          marker='</activity>'
+          intent='''            <intent-filter android:autoVerify="false">\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="superpay" android:host="auth-callback" />\n            </intent-filter>\n'''
+          if 'android:host="auth-callback"' not in s:
+              s=s.replace(marker,intent+marker,1)
+          p.write_text(s)
+          PY
       - name: Add Android location permissions
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
