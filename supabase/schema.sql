@@ -1,0 +1,22 @@
+create table if not exists public.collector_data(user_id uuid primary key references auth.users(id) on delete cascade,payload jsonb not null,updated_at timestamptz not null default now());
+alter table public.collector_data enable row level security;
+revoke all on public.collector_data from anon,authenticated;
+grant select,insert,update,delete on public.collector_data to authenticated;
+drop policy if exists collector_data_select_own on public.collector_data;
+drop policy if exists collector_data_insert_own on public.collector_data;
+drop policy if exists collector_data_update_own on public.collector_data;
+drop policy if exists collector_data_delete_own on public.collector_data;
+create policy collector_data_select_own on public.collector_data for select to authenticated using(auth.uid()=user_id);
+create policy collector_data_insert_own on public.collector_data for insert to authenticated with check(auth.uid()=user_id);
+create policy collector_data_update_own on public.collector_data for update to authenticated using(auth.uid()=user_id) with check(auth.uid()=user_id);
+create policy collector_data_delete_own on public.collector_data for delete to authenticated using(auth.uid()=user_id);
+create table if not exists public.collector_profiles(user_id uuid primary key references auth.users(id) on delete cascade,username text not null unique,full_name text not null,created_at timestamptz not null default now());
+alter table public.collector_profiles enable row level security;
+revoke all on public.collector_profiles from anon,authenticated;
+grant select,insert,update on public.collector_profiles to authenticated;
+drop policy if exists collector_profiles_select_own on public.collector_profiles;
+create policy collector_profiles_select_own on public.collector_profiles for select to authenticated using(auth.uid()=user_id);
+create or replace function public.create_collector_profile() returns trigger language plpgsql security definer set search_path='' as $$
+begin insert into public.collector_profiles(user_id,username,full_name) values(new.id,lower(coalesce(new.raw_user_meta_data->>'username','')),coalesce(new.raw_user_meta_data->>'full_name','')); return new; end; $$;
+drop trigger if exists on_collector_user_created on auth.users;
+create trigger on_collector_user_created after insert on auth.users for each row execute procedure public.create_collector_profile();
